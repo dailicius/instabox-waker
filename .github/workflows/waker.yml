@@ -5,7 +5,8 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: write
 
 concurrency:
   group: instabox-waker
@@ -16,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v7
+
       - name: Wake the instabox machine if auto-paused and cooldown is over
         env:
           API_KEY: ${{ secrets.INSTABOX_API_KEY }}
@@ -29,7 +32,7 @@ jobs:
             exit 0
           fi
 
-          echo "$info" | jq -r '"state=\(.state) desired=\(.desiredState) cooldownUntil=\(.cooldownUntil // "-") autoSuspendedAt=\(.autoSuspendedAt // "-") maxRunMinutes=\(.maxRunMinutes) runStartedAt=\(.runStartedAt)"'
+          echo "$info" | jq -r '"state=\(.state) desired=\(.desiredState) cooldownUntil=\(.cooldownUntil // "-") maxRunMinutes=\(.maxRunMinutes) runStartedAt=\(.runStartedAt)"'
 
           state="$(jq -r '.state // ""' <<<"$info")"
           desired="$(jq -r '.desiredState // ""' <<<"$info")"
@@ -72,3 +75,23 @@ jobs:
           else
             echo "::warning::wake returned HTTP ${code:-none} (will retry next run)"
           fi
+
+      - name: Update dashboard snapshot
+        env:
+          API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+          MACHINE_ID: ${{ secrets.INSTABOX_MACHINE_ID }}
+        run: python3 scripts/update_snapshot.py
+
+      - name: Commit snapshot if changed
+        run: |
+          set -uo pipefail
+          if [ -z "$(git status --porcelain docs/snapshot.json)" ]; then
+            echo "snapshot unchanged; nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/snapshot.json
+          git commit -m "chore: update machine snapshot"
+          git pull --rebase -q origin main
+          git push

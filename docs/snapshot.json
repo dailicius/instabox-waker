@@ -1,0 +1,44 @@
+{
+  "fetchedAt": "2026-12-21T15:55:48Z",
+  "machine": {
+    "id": "m_agrjj2p6ingit4xiobmplkb4ee",
+    "name": "rapid-orbit-5564",
+    "state": "running",
+    "desiredState": "running",
+    "maxRunMinutes": 240,
+    "runStartedAt": "2026-12-21T13:14:09.915081Z",
+    "cooldownUntil": "2026-12-21T12:52:30.55177Z",
+    "createdAt": "2026-12-20T19:24:52.670126Z",
+    "free": true,
+    "autoSuspendAfterSeconds": 1800,
+    "template": {
+      "id": "agent-browser",
+      "version": "2026-12-17.t48ed459b",
+      "digest": "sha256:48ed459b8210acb1bfbe66784cef4fee2a23b9e8d892be2164f480322f076cfb"
+    },
+    "spec": {
+      "vcpus": 4,
+      "memMiB": 8192,
+      "persistentDiskGiB": 20,
+      "rootDiskGiB": 16
+    },
+    "runtime": {
+      "ready": true,
+      "processesPreserved": true
+    },
+    "readyAt": "2026-12-21T13:14:09.915186Z",
+    "guestUser": "user"
+  },
+  "guest": {
+    "hostname": "instabox-rapid-orbit-5564",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "osId": "debian",
+    "kernel": "6.18.60-instabox",
+    "arch": "x86_64",
+    "cpuModel": "AMD EPYC",
+    "cpus": 4,
+    "memTotal": 8422617088,
+    "diskRootTotal": 16729894912,
+    "diskDataTotal": 20957446144
+  }
+}
