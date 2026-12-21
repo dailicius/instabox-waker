@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-21T15:55:48Z",
+  "fetchedAt": "2026-12-21T15:58:19Z",
   "machine": {
     "id": "m_agrjj2p6ingit4xiobmplkb4ee",
     "name": "rapid-orbit-5564",
@@ -26,7 +26,8 @@
       "ready": true,
       "processesPreserved": true
     },
-    "readyAt": "2026-12-21T13:14:09.915186Z"
+    "readyAt": "2026-12-21T13:14:09.915186Z",
+    "guestUser": "user"
   },
   "guest": {
     "hostname": "instabox-rapid-orbit-5564",
