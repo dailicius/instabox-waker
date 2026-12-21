@@ -1,0 +1,74 @@
+name: instabox waker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: instabox-waker
+  cancel-in-progress: false
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the instabox machine if auto-paused and cooldown is over
+        env:
+          API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+          MACHINE_ID: ${{ secrets.INSTABOX_MACHINE_ID }}
+        run: |
+          set -uo pipefail
+          api="https://api.instabox.sh/v1/machines/$MACHINE_ID"
+
+          if ! info="$(curl -fsS --max-time 25 -H "X-API-Key: $API_KEY" "$api" 2>/tmp/curl.err)"; then
+            echo "::warning::GET machine failed: $(tr '\n' ' ' </tmp/curl.err)"
+            exit 0
+          fi
+
+          echo "$info" | jq -r '"state=\(.state) desired=\(.desiredState) cooldownUntil=\(.cooldownUntil // "-") autoSuspendedAt=\(.autoSuspendedAt // "-") maxRunMinutes=\(.maxRunMinutes) runStartedAt=\(.runStartedAt)"'
+
+          state="$(jq -r '.state // ""' <<<"$info")"
+          desired="$(jq -r '.desiredState // ""' <<<"$info")"
+          cooldown="$(jq -r '.cooldownUntil // empty' <<<"$info")"
+
+          if [ "$state" = "running" ]; then
+            echo "Machine is running; nothing to do."
+            exit 0
+          fi
+
+          if [ "$state" != "suspended" ]; then
+            echo "State is '${state}'; not auto-paused, leaving it alone."
+            exit 0
+          fi
+
+          if [ "$desired" != "running" ]; then
+            echo "desiredState is '${desired}'; not waking."
+            exit 0
+          fi
+
+          if [ -n "$cooldown" ]; then
+            until="$(date -u -d "$cooldown" +%s)"
+            now="$(date -u +%s)"
+            if [ "$now" -lt "$until" ]; then
+              echo "Machine is in cooldown until $cooldown; will retry next run."
+              exit 0
+            fi
+          fi
+
+          echo "Machine is auto-paused and cooldown is over; waking..."
+          resp="$(mktemp)"
+          code="$(curl -sS --max-time 90 -o "$resp" -w '%{http_code}' \
+            -X POST \
+            -H "X-API-Key: $API_KEY" \
+            -H "Idempotency-Key: wake-$(date -u +%s)-${RANDOM}" \
+            "$api/wake" || true)"
+          cat "$resp"; echo
+          if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+            echo "Woke the machine (HTTP $code)."
+          else
+            echo "::warning::wake returned HTTP ${code:-none} (will retry next run)"
+          fi

@@ -1,0 +1,26 @@
+name: repository keepalive
+
+on:
+  schedule:
+    - cron: "17 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record a monthly activity ping
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ monthly activity ping" >> activity.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add activity.log
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: monthly activity ping"
+            git push
+          fi
