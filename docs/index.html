@@ -689,14 +689,16 @@
     renderInfo(view);
     renderTimers(view);
 
-    const liveFresh = isLiveFresh();
     const bits = [];
-    if (liveAt) bits.push("live " + new Date(liveAt).toLocaleTimeString("id-ID"));
-    if (snapshot) bits.push("snapshot " + (snapshot.fetchedAt ? fmtTime(snapshot.fetchedAt) : new Date(snapshotAt).toLocaleTimeString("id-ID")));
-    if (!liveFresh && lastLiveError && !(view.kind === "snapshot" && view.machine.state === "suspended")) {
-      bits.push("live error: " + lastLiveError);
+    if (view.kind === "live") {
+      bits.push("live " + new Date(liveAt).toLocaleTimeString("id-ID") + " · auto-refresh 5s");
+    } else if (view.kind === "snapshot") {
+      bits.push("snapshot GitHub " + (snapshot.fetchedAt ? fmtTime(snapshot.fetchedAt) : new Date(snapshotAt).toLocaleTimeString("id-ID")) + " · auto-refresh 15s");
+      if (lastLiveError) bits.push("live stats off");
+    } else {
+      bits.push("live terakhir " + new Date(liveAt).toLocaleTimeString("id-ID"));
+      if (lastLiveError) bits.push("live error: " + lastLiveError);
     }
-    bits.push("auto-refresh 5s");
     document.getElementById("footerLeft").textContent = bits.join(" · ");
   }
 
