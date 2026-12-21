@@ -3,75 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rapid-orbit-5564 · Instabox Dashboard</title>
+<meta name="color-scheme" content="light dark">
+<title>rapid-orbit-5564 · Instabox</title>
 <style>
   :root {
-    --bg: #080c18;
-    --card: rgba(255,255,255,.045);
-    --card-border: rgba(140,180,255,.16);
-    --text: #e8eefc;
-    --muted: #8ea3c4;
-    --green: #36e0a1;
-    --amber: #ffc857;
-    --red: #ff6b81;
-    --cyan: #5ad7ff;
-    --violet: #b48cff;
+    --bg: #f3f1eb;
+    --surface: #fbfaf6;
+    --surface-2: #efebe2;
+    --ink: #191917;
+    --muted: #716c62;
+    --line: #dad4c8;
+    --line-strong: #c3bcae;
+    --green: #1b7a51;
+    --green-bg: #e3f0e9;
+    --amber: #925800;
+    --amber-bg: #f5e8d2;
+    --red: #a3382f;
+    --red-bg: #f5dfdc;
+    --bar: #1b7a51;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1110;
+      --surface: #161917;
+      --surface-2: #1d211e;
+      --ink: #eceae3;
+      --muted: #9b988e;
+      --line: #292e2a;
+      --line-strong: #3c423d;
+      --green: #5bc997;
+      --green-bg: #13271e;
+      --amber: #e2ae5b;
+      --amber-bg: #2a2114;
+      --red: #ef857a;
+      --red-bg: #2b1816;
+      --bar: #5bc997;
+    }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
   body {
-    background:
-      radial-gradient(900px 500px at 12% -10%, rgba(90,215,255,.15), transparent 60%),
-      radial-gradient(800px 500px at 95% 0%, rgba(180,140,255,.16), transparent 55%),
-      var(--bg);
-    color: var(--text);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    padding: 26px 18px 44px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    padding: 34px 24px 48px;
+    -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 1080px; margin: 0 auto; }
-  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
-  .eyebrow { font-size: 11px; letter-spacing: .18em; color: var(--muted); font-weight: 700; }
-  h1 { margin: 4px 0 4px; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.02em; }
-  .subtitle { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  main { max-width: 980px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 4.2vw, 36px);
+    line-height: 1.05;
+    letter-spacing: -.035em;
+    font-weight: 680;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
   .badge {
-    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
-    background: rgba(255,255,255,.06); border: 1px solid var(--card-border);
-    font-size: 12px; font-weight: 700; letter-spacing: .08em; white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
-  .badge .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-  .badge.running { border-color: rgba(54,224,161,.45); color: #9df5d3; background: rgba(54,224,161,.09); }
-  .badge.running .dot { background: var(--green); box-shadow: 0 0 12px var(--green); }
-  .badge.paused { border-color: rgba(255,200,87,.5); color: #ffe0a3; background: rgba(255,200,87,.09); }
-  .badge.paused .dot { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
-  .badge.stopped { border-color: rgba(255,107,129,.5); color: #ffc0cb; background: rgba(255,107,129,.08); }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .badge.running { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); background: var(--green-bg); }
+  .badge.running .dot { background: var(--green); }
+  .badge.paused { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); background: var(--amber-bg); }
+  .badge.paused .dot { background: var(--amber); }
+  .badge.stopped { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, var(--line)); background: var(--red-bg); }
   .badge.stopped .dot { background: var(--red); }
-  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
-  .card {
-    background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
-    padding: 18px; backdrop-filter: blur(8px); min-width: 0;
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
   }
-  .label { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
-  .big { font-size: clamp(26px, 4.2vw, 38px); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: 10px 0 8px; }
-  .big.small { font-size: clamp(20px, 3vw, 28px); }
-  .hint { font-size: 12px; line-height: 1.5; color: var(--muted); }
-  .bar { height: 7px; background: rgba(255,255,255,.09); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
-  .bar > i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width .5s ease; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .info h2 { margin: 0 0 12px; font-size: 13px; font-weight: 750; letter-spacing: .04em; color: #cfe0ff; }
-  .rows { display: flex; flex-direction: column; gap: 7px; }
-  .row { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; line-height: 1.45; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 16px;
+  }
+  .metric {
+    padding: 22px 24px 21px;
+    min-width: 0;
+  }
+  .metric + .metric { border-left: 1px solid var(--line); }
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .metric-value {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: clamp(27px, 4.4vw, 40px);
+    line-height: 1;
+    letter-spacing: -.06em;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .metric-hint {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .bar {
+    height: 4px;
+    background: var(--surface-2);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--bar);
+    border-radius: 99px;
+    transition: width .5s ease;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .info { padding: 20px 24px 14px; min-width: 0; }
+  .info h2 {
+    margin: 0 0 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .rows { display: flex; flex-direction: column; }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 18px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.45;
+  }
   .row .k { color: var(--muted); flex: 0 0 auto; }
-  .row .v { text-align: right; word-break: break-word; font-variant-numeric: tabular-nums; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
-  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12px; }
-  footer { margin-top: 20px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  a { color: var(--cyan); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .pulse { animation: pulse 2s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .55; } }
-  @media (max-width: 820px) {
-    .cards { grid-template-columns: 1fr; }
-    .grid { grid-template-columns: 1fr; }
+  .row .v {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill {
+    display: inline-block;
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    font-size: 10.5px;
+  }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .info .bar { margin: 10px 0 6px; }
+
+  footer {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 20px;
+    flex-wrap: wrap;
+  }
+  footer a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+  footer a:hover { color: var(--ink); border-color: var(--ink); }
+
+  .pulse { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  @media (max-width: 760px) {
+    body { padding: 22px 16px 34px; }
+    header { flex-direction: column; gap: 12px; margin-bottom: 18px; }
+    .metrics { grid-template-columns: 1fr; }
+    .metric { padding: 18px 18px 17px; }
+    .metric + .metric { border-left: 0; border-top: 1px solid var(--line); }
+    .metric-value { font-size: clamp(30px, 9vw, 38px); }
+    .grid { grid-template-columns: 1fr; gap: 12px; }
+    .info { padding: 18px 18px 12px; }
+    footer { flex-direction: column; }
   }
 </style>
 </head>
@@ -79,50 +242,50 @@
 <main>
   <header>
     <div>
-      <div class="eyebrow">INSTABOX MACHINE</div>
+      <div class="eyebrow">Instabox machine</div>
       <h1 id="name">rapid-orbit-5564</h1>
       <div class="subtitle" id="subtitle">loading…</div>
     </div>
     <div class="badge" id="badge"><span class="dot"></span><span id="badgeText">LOADING</span></div>
   </header>
 
-  <section class="cards">
-    <article class="card">
-      <div class="label" id="pauseLabel">Mati dalam</div>
-      <div class="big" id="pauseIn">--:--:--</div>
-      <div class="hint" id="pauseHint">loading…</div>
+  <section class="panel metrics" aria-label="Status waktu">
+    <article class="metric">
+      <div class="metric-label" id="pauseLabel">Mati dalam</div>
+      <div class="metric-value" id="pauseIn">--:--:--</div>
+      <div class="metric-hint" id="pauseHint">loading…</div>
     </article>
-    <article class="card">
-      <div class="label">Run ini</div>
-      <div class="big" id="runElapsed">--:--:--</div>
+    <article class="metric">
+      <div class="metric-label">Run ini</div>
+      <div class="metric-value" id="runElapsed">--:--:--</div>
       <div class="bar"><i id="runBar"></i></div>
-      <div class="hint" id="runHint">loading…</div>
+      <div class="metric-hint" id="runHint">loading…</div>
     </article>
-    <article class="card">
-      <div class="label">Nyala total</div>
-      <div class="big small" id="ageElapsed">--</div>
-      <div class="hint" id="ageHint">loading…</div>
+    <article class="metric">
+      <div class="metric-label">Nyala total</div>
+      <div class="metric-value" id="ageElapsed">--</div>
+      <div class="metric-hint" id="ageHint">loading…</div>
     </article>
   </section>
 
   <section class="grid">
-    <article class="card info">
+    <article class="panel info">
       <h2>Machine</h2>
       <div class="rows" id="machineRows"></div>
     </article>
-    <article class="card info">
+    <article class="panel info">
       <h2>OS &amp; CPU</h2>
       <div class="rows" id="osRows"></div>
     </article>
-    <article class="card info">
+    <article class="panel info">
       <h2>Memori</h2>
       <div class="rows" id="memRows"></div>
-      <div class="bar" style="margin-top:12px"><i id="memBar"></i></div>
+      <div class="bar"><i id="memBar"></i></div>
     </article>
-    <article class="card info">
+    <article class="panel info">
       <h2>Disk</h2>
       <div class="rows" id="diskRows"></div>
-      <div class="bar" style="margin-top:12px"><i id="diskBar"></i></div>
+      <div class="bar"><i id="diskBar"></i></div>
     </article>
   </section>
 
@@ -136,15 +299,15 @@
 (function () {
   const LIVE_URL = "https://8090-agrjj2p6ingit4xiobmplkb4ee.instabox.tech/stats.json";
   const SNAPSHOT_URL = "./snapshot.json";
-  const CACHE_KEY = "instabox-rapid-orbit-dashboard-v2";
+  const CACHE_KEY = "instabox-rapid-orbit-dashboard-v3";
   const LIVE_INTERVAL = 5000;
   const SNAP_INTERVAL = 15000;
   const LIVE_FRESH_MS = 20000;
 
-  let live = null;          // latest live payload {time, machine, guest}
-  let liveAt = 0;           // local receipt time of live payload
-  let snapshot = null;      // GitHub snapshot {fetchedAt, machine, guest}
-  let snapshotAt = 0;       // local receipt time of snapshot
+  let live = null;
+  let liveAt = 0;
+  let snapshot = null;
+  let snapshotAt = 0;
   let skewMs = 0;
   let lastLiveError = "";
   let liveInFlight = false;
@@ -260,8 +423,7 @@
   }
 
   function fmtDurationMinutes(seconds) {
-    if (seconds == null) return "off";
-    if (seconds === 0) return "off";
+    if (seconds == null || seconds === 0) return "off";
     const m = Math.round(seconds / 60);
     if (m >= 60 && m % 60 === 0) return (m / 60) + " jam";
     return m + " menit";
@@ -284,28 +446,13 @@
   function currentView() {
     const liveOk = !!(live && live.machine && !live.machine.error);
     if (liveOk && (Date.now() - liveAt < LIVE_FRESH_MS)) {
-      return {
-        kind: "live",
-        machine: live.machine,
-        guestFull: live.guest || null,
-        guestStatic: null,
-      };
+      return { kind: "live", machine: live.machine, guestFull: live.guest || null, guestStatic: null };
     }
     if (snapshot && snapshot.machine) {
-      return {
-        kind: "snapshot",
-        machine: snapshot.machine,
-        guestFull: null,
-        guestStatic: snapshot.guest || null,
-      };
+      return { kind: "snapshot", machine: snapshot.machine, guestFull: null, guestStatic: snapshot.guest || null };
     }
     if (liveOk) {
-      return {
-        kind: "stale-live",
-        machine: live.machine,
-        guestFull: null,
-        guestStatic: null,
-      };
+      return { kind: "stale-live", machine: live.machine, guestFull: null, guestStatic: null };
     }
     return null;
   }
@@ -329,11 +476,10 @@
     badgeText.textContent = text;
 
     let src;
-    if (view.kind === "live") src = "live stats (real-time, refresh 5 detik)";
-    else if (view.kind === "snapshot") src = "snapshot GitHub · data " + fmtTime(snapshot.fetchedAt) + (m.state === "suspended" ? " · mesin paused, live stats off" : "");
+    if (view.kind === "live") src = "live stats · refresh 5 detik";
+    else if (view.kind === "snapshot") src = "snapshot GitHub · " + fmtTime(snapshot.fetchedAt) + (m.state === "suspended" ? " · live stats off" : "");
     else src = "live terakhir " + new Date(liveAt).toLocaleTimeString("id-ID") + " · endpoint tidak terjangkau";
-    subtitle.textContent = m.name + " · " + m.id + " · " + src;
-
+    subtitle.textContent = m.id + " · " + src;
     document.getElementById("name").textContent = m.name || "rapid-orbit-5564";
   }
 
@@ -364,13 +510,13 @@
     if (g) {
       document.getElementById("osRows").innerHTML = [
         row("OS", esc(g.os)),
-        row("Kernel", '<span class="mono">' + esc(g.kernel) + "</span>"),
+        row("Kernel", esc(g.kernel)),
         row("Arsitektur", esc(g.arch)),
         row("CPU", esc(g.cpuModel) + " · " + esc(g.cpus) + " vCPU"),
         row("Load avg", esc((g.loadAvg || []).join(" · "))),
         row("Spesifikasi", esc(specText)),
         row("Disk spec", esc(diskSpec)),
-        row("Hostname", '<span class="mono">' + esc(g.hostname) + "</span>"),
+        row("Hostname", esc(g.hostname)),
       ].join("");
       const used = g.mem.used, total = g.mem.total, pct = total ? Math.min(100, used / total * 100) : 0;
       document.getElementById("memRows").innerHTML = [
@@ -393,13 +539,13 @@
     } else if (gs && gs.os) {
       document.getElementById("osRows").innerHTML = [
         row("OS", esc(gs.os)),
-        row("Kernel", '<span class="mono">' + esc(gs.kernel) + "</span>"),
+        row("Kernel", esc(gs.kernel)),
         row("Arsitektur", esc(gs.arch)),
         row("CPU", esc(gs.cpuModel) + " · " + esc(gs.cpus) + " vCPU"),
         row("Spesifikasi", esc(specText)),
         row("Disk spec", esc(diskSpec)),
-        row("Hostname", '<span class="mono">' + esc(gs.hostname) + "</span>"),
-        row("Sumber", "snapshot (live stats off saat pause)"),
+        row("Hostname", esc(gs.hostname)),
+        row("Sumber", "snapshot · live stats off saat pause"),
       ].join("");
       document.getElementById("memRows").innerHTML = [
         row("Total RAM", fmtBytes(gs.memTotal)),
@@ -417,7 +563,7 @@
       document.getElementById("osRows").innerHTML = [
         row("Spesifikasi", esc(specText)),
         row("Disk spec", esc(diskSpec)),
-        row("Kernel", '<span class="mono">6.18.60-instabox</span>'),
+        row("Kernel", "6.18.60-instabox"),
         row("Catatan", "live stats cuma keisi saat mesin running"),
       ].join("");
       document.getElementById("memRows").innerHTML = [
@@ -456,7 +602,7 @@
     const setAge = function (extra) {
       ageElapsed.textContent = isFinite(created) ? fmtClock(Math.max(0, t - created)) : "—";
       if (!isFinite(created)) { ageHint.textContent = "—"; return; }
-      let hint = "Sejak " + fmtTime(m.createdAt) + " (umur mesin)";
+      let hint = "Sejak " + fmtTime(m.createdAt);
       if (extra) hint += " · " + extra;
       ageHint.textContent = hint;
     };
@@ -473,7 +619,7 @@
         pauseIn.classList.toggle("pulse", remaining > 0 && remaining < 120000);
         if (remaining > 0) {
           pauseHint.textContent = "Max-run habis " + fmtShortDur(remaining) +
-            " lagi · limit saat ini " + (m.maxRunMinutes || "—") + " menit (free max 480m)";
+            " lagi · limit " + (m.maxRunMinutes || "—") + " menit (free max 480m)";
         } else {
           pauseHint.textContent = "Harusnya pause sekarang — nunggu snapshot GitHub Actions (±5 menit) atau live stats.";
         }
@@ -545,8 +691,8 @@
 
     const liveFresh = isLiveFresh();
     const bits = [];
-    if (liveAt) bits.push("live terakhir: " + new Date(liveAt).toLocaleTimeString("id-ID"));
-    if (snapshot) bits.push("snapshot GitHub: " + (snapshot.fetchedAt ? fmtTime(snapshot.fetchedAt) : new Date(snapshotAt).toLocaleTimeString("id-ID")));
+    if (liveAt) bits.push("live " + new Date(liveAt).toLocaleTimeString("id-ID"));
+    if (snapshot) bits.push("snapshot " + (snapshot.fetchedAt ? fmtTime(snapshot.fetchedAt) : new Date(snapshotAt).toLocaleTimeString("id-ID")));
     if (!liveFresh && lastLiveError && !(view.kind === "snapshot" && view.machine.state === "suspended")) {
       bits.push("live error: " + lastLiveError);
     }
@@ -554,9 +700,7 @@
     document.getElementById("footerLeft").textContent = bits.join(" · ");
   }
 
-  function tick() {
-    renderAll();
-  }
+  function tick() { renderAll(); }
 
   loadCache();
   refreshSnapshot();
