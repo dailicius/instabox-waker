@@ -857,7 +857,12 @@
             " lagi · limit sekarang " + fmtLimitMinutes(m.maxRunMinutes) +
             " · nambah +120m kalau aktif (maks 480m)";
         } else {
-          pauseHint.textContent = "Harusnya pause sekarang — nunggu snapshot GitHub Actions (±5 menit) atau live stats.";
+          const over = Math.max(0, t - (runStart + limitMs));
+          pauseLabel.textContent = "Lewat limit";
+          pauseIn.textContent = "+" + fmtClock(over);
+          pauseIn.classList.add("pulse");
+          pauseHint.textContent = "Udah lewat " + fmtShortDur(over) + " dari limit " +
+            fmtLimitMinutes(m.maxRunMinutes) + ", tapi mesin masih RUNNING — Instabox belum pause atau perpanjang. Kalau nanti pause, cooldown mulai dan waker coba bangunin lagi.";
         }
       }
 
@@ -867,9 +872,13 @@
       runBar.style.width = pct.toFixed(1) + "%";
       if (unlimited) {
         runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · tanpa limit";
-      } else {
-        runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · sisa " + fmtShortDur(Math.max(remaining, 0)) +
+      } else if (remaining > 0) {
+        runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · sisa " + fmtShortDur(remaining) +
           " · limit sekarang " + fmtLimitMinutes(m.maxRunMinutes) + " (" + pct.toFixed(1) + "%)";
+      } else {
+        const over = Math.max(0, t - (runStart + limitMs));
+        runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · udah lewat " + fmtShortDur(over) +
+          " dari limit sekarang " + fmtLimitMinutes(m.maxRunMinutes) + " (100%)";
       }
       setAge(view.guestFull ? "OS uptime " + fmtShortDur(view.guestFull.uptimeSeconds * 1000) : "termasuk pause sebelumnya");
     } else if (state === "suspended") {
@@ -878,11 +887,11 @@
         pauseIn.textContent = fmtClock(cooldown - t);
         pauseIn.classList.remove("pulse");
         pauseHint.textContent = "Mesin paused (max-run) · cooldown habis " + fmtTime(m.cooldownUntil) +
-          " · habis itu GitHub Actions wake otomatis (±5 menit).";
+          " · habis itu waker GitHub Actions coba wake otomatis (cron 5 menit, kadang telat).";
       } else if (isFinite(cooldown)) {
         pauseIn.textContent = "WAITING";
         pauseIn.classList.add("pulse");
-        pauseHint.textContent = "Cooldown selesai " + fmtShortDur(t - cooldown) + " lalu · nunggu GitHub Actions wake (cron tiap 5 menit; bisa telat beberapa menit).";
+        pauseHint.textContent = "Cooldown selesai " + fmtShortDur(t - cooldown) + " lalu · nunggu waker GitHub Actions wake (cron 5 menit, kadang telat).";
       } else {
         pauseIn.textContent = "PAUSED";
         pauseIn.classList.add("pulse");
@@ -894,7 +903,7 @@
         const elapsed = Math.max(0, Math.min(t, pauseAt) - runStart);
         runElapsedEl.textContent = fmtClock(elapsed);
         runBar.style.width = "100%";
-        runHint.textContent = "Run berhenti di " + (m.maxRunMinutes || "—") + " menit (limit free plan).";
+        runHint.textContent = "Run berhenti kena batas free plan (maks 480 mnt).";
       } else {
         runElapsedEl.textContent = "--:--:--";
         runBar.style.width = "0%";
