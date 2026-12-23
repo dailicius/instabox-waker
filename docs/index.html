@@ -192,6 +192,7 @@
   .badge.running { color: var(--green-ink); background: #e4f5d8; }
   .badge.paused { color: var(--amber-ink); background: #ffedc7; }
   .badge.stopped { color: var(--red-ink); background: #ffe0dd; }
+  .badge.stale { color: #55606f; background: #e7e6df; }
 
   .metrics {
     display: grid;
@@ -275,6 +276,21 @@
     0%, 100% { transform: rotate(-1deg) scale(1); opacity: 1; }
     50% { transform: rotate(1.2deg) scale(1.03); opacity: .62; }
   }
+
+  .stale-banner {
+    margin: 0 0 20px;
+    padding: 12px 16px 11px;
+    background: #fff1cf;
+    border: 2px dashed #b97828;
+    border-radius: 12px 8px 14px 9px;
+    color: #6b4514;
+    font-size: 15px;
+    line-height: 1.38;
+    transform: rotate(-.25deg);
+    box-shadow: 2px 3px 0 rgba(45, 58, 82, .07);
+  }
+  .stale-banner[hidden] { display: none; }
+  .stale-banner b { font-family: var(--title); font-weight: 400; font-size: 14px; color: #8a4a18; }
 
   .margin-note {
     display: flex;
@@ -464,6 +480,8 @@
       </div>
     </header>
 
+    <aside class="stale-banner" id="staleBanner" hidden></aside>
+
     <section class="metrics" aria-label="Status waktu">
       <article class="note">
         <span class="tape" aria-hidden="true"></span>
@@ -532,6 +550,7 @@
   const LIVE_INTERVAL = 5000;
   const SNAP_INTERVAL = 15000;
   const LIVE_FRESH_MS = 20000;
+  const SNAPSHOT_STALE_MS = 12 * 60 * 1000;
 
   let live = null;
   let liveAt = 0;
@@ -684,10 +703,20 @@
       return { kind: "live", machine: live.machine, guestFull: live.guest || null, guestStatic: null };
     }
     if (snapshot && snapshot.machine) {
-      return { kind: "snapshot", machine: snapshot.machine, guestFull: null, guestStatic: snapshot.guest || null };
+      const snapTime = snapshot.fetchedAt ? Date.parse(snapshot.fetchedAt) : snapshotAt;
+      const snapAge = isFinite(snapTime) ? Math.max(0, Date.now() + skewMs - snapTime) : 0;
+      return {
+        kind: "snapshot",
+        machine: snapshot.machine,
+        guestFull: null,
+        guestStatic: snapshot.guest || null,
+        snapTime: isFinite(snapTime) ? snapTime : snapshotAt,
+        snapAge: snapAge,
+        stale: !(snapAge < SNAPSHOT_STALE_MS),
+      };
     }
     if (liveOk) {
-      return { kind: "stale-live", machine: live.machine, guestFull: null, guestStatic: null };
+      return { kind: "stale-live", machine: live.machine, guestFull: null, guestStatic: null, stale: true };
     }
     return null;
   }
@@ -707,15 +736,44 @@
       cls = "paused";
       text = state.toUpperCase();
     }
-    badge.className = "badge " + cls;
+    badge.className = "badge " + (view.stale ? "stale" : cls);
+    if (view.stale) text = "TIDAK LIVE";
     badgeText.textContent = text;
 
     let src;
     if (view.kind === "live") src = "live stats · refresh 5 detik";
-    else if (view.kind === "snapshot") src = "snapshot GitHub · " + fmtTime(snapshot.fetchedAt) + (m.state === "suspended" ? " · live stats off" : "");
-    else src = "live terakhir " + new Date(liveAt).toLocaleTimeString("id-ID") + " · endpoint tidak terjangkau";
+    else if (view.kind === "snapshot") {
+      src = "snapshot GitHub · " + fmtTime(snapshot.fetchedAt) +
+        (view.stale ? " · " + fmtShortDur(view.snapAge) + " lalu" : "") +
+        " · terakhir " + state.toUpperCase() + " · live stats off";
+    } else {
+      src = "live terakhir " + new Date(liveAt).toLocaleTimeString("id-ID") + " · endpoint tidak terjangkau · data lama";
+    }
     subtitle.textContent = m.id + " · " + src;
     document.getElementById("name").textContent = m.name || "rapid-orbit-5564";
+  }
+
+  function renderStaleBanner(view) {
+    const el = document.getElementById("staleBanner");
+    const staleSnap = view.kind === "snapshot" && view.stale;
+    const staleLive = view.kind === "stale-live";
+    if (!staleSnap && !staleLive) {
+      el.hidden = true;
+      return;
+    }
+    let when, age, state;
+    if (staleSnap) {
+      when = fmtTime(snapshot.fetchedAt);
+      age = fmtShortDur(view.snapAge);
+      state = (view.machine.state || "unknown").toUpperCase();
+    } else {
+      when = fmtTime(new Date(liveAt).toISOString());
+      age = fmtShortDur(Date.now() - liveAt);
+      state = (view.machine.state || "unknown").toUpperCase();
+    }
+    el.innerHTML = "<b>live stats mati.</b> Ini data terakhir dari " + esc(when) + " (" + esc(age) +
+      " lalu) yang bilang <b>" + esc(state) + "</b> — status mesin sekarang belum tentu sama (bisa jadi paused / cooldown).";
+    el.hidden = false;
   }
 
   function renderInfo(view) {
@@ -730,7 +788,7 @@
     document.getElementById("machineRows").innerHTML = [
       row("Name", esc(m.name)),
       row("ID", '<span class="mono">' + esc(m.id) + "</span>"),
-      row("State", esc(m.state) + ' <span class="pill">' + esc(m.desiredState || "—") + "</span>"),
+      row(view.stale ? "State (snapshot)" : "State", esc(m.state) + ' <span class="pill">' + esc(m.desiredState || "—") + "</span>"),
       row("Plan", m.free ? "Free" : "Paid"),
       row("Template", esc((tSpec.id || "—") + (tSpec.version ? " · " + tSpec.version : ""))),
       row("User", esc(m.guestUser || "—")),
@@ -817,7 +875,8 @@
 
   function renderTimers(view) {
     const m = view.machine;
-    const t = now();
+    const snapStale = view.kind === "snapshot" && view.stale && isFinite(view.snapTime);
+    const t = snapStale ? view.snapTime : now();
     const state = m.state || "unknown";
     const runStart = m.runStartedAt ? Date.parse(m.runStartedAt) : NaN;
     const limitMs = (typeof m.maxRunMinutes === "number" ? m.maxRunMinutes : 0) * 60000;
@@ -834,17 +893,19 @@
     const ageElapsed = document.getElementById("ageElapsed");
     const ageHint = document.getElementById("ageHint");
 
+    const staleTag = snapStale ? " (snapshot)" : "";
     const setAge = function (extra) {
       ageElapsed.textContent = isFinite(created) ? fmtClock(Math.max(0, t - created)) : "—";
       if (!isFinite(created)) { ageHint.textContent = "—"; return; }
       let hint = "Sejak " + fmtTime(m.createdAt);
       if (extra) hint += " · " + extra;
+      if (snapStale) hint += " · data snapshot, bukan live";
       ageHint.textContent = hint;
     };
 
     if (state === "running" && isFinite(runStart)) {
       const remaining = unlimited ? Infinity : (runStart + limitMs - t);
-      pauseLabel.textContent = "Mati dalam";
+      pauseLabel.textContent = (snapStale ? "Limit" : "Mati dalam") + staleTag;
       if (unlimited) {
         pauseIn.textContent = "∞";
         pauseIn.classList.remove("pulse");
@@ -853,16 +914,24 @@
         pauseIn.textContent = fmtClock(Math.max(remaining, 0));
         pauseIn.classList.toggle("pulse", remaining > 0 && remaining < 120000);
         if (remaining > 0) {
-          pauseHint.textContent = "Max-run habis " + fmtShortDur(remaining) +
+          pauseLabel.textContent = snapStale ? "Sisa limit (snapshot)" : "Mati dalam";
+          pauseHint.textContent = (snapStale ? "Snapshot saat itu: " : "") +
+            "Max-run habis " + fmtShortDur(remaining) +
             " lagi · limit sekarang " + fmtLimitMinutes(m.maxRunMinutes) +
-            " · nambah +120m kalau aktif (maks 480m)";
+            " · nambah +120m kalau aktif (maks 480m)" +
+            (snapStale ? " · status sekarang belum tentu sama" : "");
         } else {
           const over = Math.max(0, t - (runStart + limitMs));
-          pauseLabel.textContent = "Lewat limit";
+          pauseLabel.textContent = snapStale ? "Lewat limit (snapshot)" : "Lewat limit";
           pauseIn.textContent = "+" + fmtClock(over);
           pauseIn.classList.add("pulse");
-          pauseHint.textContent = "Udah lewat " + fmtShortDur(over) + " dari limit " +
-            fmtLimitMinutes(m.maxRunMinutes) + ", tapi mesin masih RUNNING — Instabox belum pause atau perpanjang. Kalau nanti pause, cooldown mulai dan waker coba bangunin lagi.";
+          if (snapStale) {
+            pauseHint.textContent = "Snapshot saat itu: udah lewat " + fmtShortDur(over) + " dari limit " +
+              fmtLimitMinutes(m.maxRunMinutes) + " dan state-nya RUNNING. Status mesin sekarang belum tentu sama karena live stats mati.";
+          } else {
+            pauseHint.textContent = "Udah lewat " + fmtShortDur(over) + " dari limit " +
+              fmtLimitMinutes(m.maxRunMinutes) + ", tapi mesin masih RUNNING — Instabox belum pause atau perpanjang. Kalau nanti pause, cooldown mulai dan waker coba bangunin lagi.";
+          }
         }
       }
 
@@ -870,32 +939,37 @@
       runElapsedEl.textContent = fmtClock(elapsed);
       const pct = !unlimited && limitMs > 0 ? Math.min(100, elapsed / limitMs * 100) : 0;
       runBar.style.width = pct.toFixed(1) + "%";
+      const runPrefix = snapStale ? "Snapshot: mulai " : "Mulai ";
       if (unlimited) {
-        runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · tanpa limit";
+        runHint.textContent = runPrefix + fmtTime(m.runStartedAt) + " · tanpa limit";
       } else if (remaining > 0) {
-        runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · sisa " + fmtShortDur(remaining) +
+        runHint.textContent = runPrefix + fmtTime(m.runStartedAt) + " · sisa " + fmtShortDur(remaining) +
           " · limit sekarang " + fmtLimitMinutes(m.maxRunMinutes) + " (" + pct.toFixed(1) + "%)";
       } else {
         const over = Math.max(0, t - (runStart + limitMs));
-        runHint.textContent = "Mulai " + fmtTime(m.runStartedAt) + " · udah lewat " + fmtShortDur(over) +
+        runHint.textContent = runPrefix + fmtTime(m.runStartedAt) + " · udah lewat " + fmtShortDur(over) +
           " dari limit sekarang " + fmtLimitMinutes(m.maxRunMinutes) + " (100%)";
       }
       setAge(view.guestFull ? "OS uptime " + fmtShortDur(view.guestFull.uptimeSeconds * 1000) : "termasuk pause sebelumnya");
     } else if (state === "suspended") {
-      pauseLabel.textContent = isFinite(cooldown) && t < cooldown ? "Cooldown sisa" : "Status pause";
+      pauseLabel.textContent = (isFinite(cooldown) && t < cooldown ? "Cooldown sisa" : "Status pause") + staleTag;
       if (isFinite(cooldown) && t < cooldown) {
         pauseIn.textContent = fmtClock(cooldown - t);
         pauseIn.classList.remove("pulse");
-        pauseHint.textContent = "Mesin paused (max-run) · cooldown habis " + fmtTime(m.cooldownUntil) +
-          " · habis itu waker GitHub Actions coba wake otomatis (cron 5 menit, kadang telat).";
+        pauseHint.textContent = (snapStale ? "Snapshot saat itu: mesin paused (max-run)" : "Mesin paused (max-run)") +
+          " · cooldown habis " + fmtTime(m.cooldownUntil) +
+          " · habis itu waker GitHub Actions coba wake otomatis (cron 5 menit, kadang telat)." +
+          (snapStale ? " · status sekarang belum tentu sama" : "");
       } else if (isFinite(cooldown)) {
         pauseIn.textContent = "WAITING";
         pauseIn.classList.add("pulse");
-        pauseHint.textContent = "Cooldown selesai " + fmtShortDur(t - cooldown) + " lalu · nunggu waker GitHub Actions wake (cron 5 menit, kadang telat).";
+        pauseHint.textContent = (snapStale ? "Snapshot saat itu: cooldown selesai" : "Cooldown selesai") +
+          " " + fmtShortDur(t - cooldown) + " lalu · nunggu waker GitHub Actions wake (cron 5 menit, kadang telat).";
       } else {
         pauseIn.textContent = "PAUSED";
         pauseIn.classList.add("pulse");
-        pauseHint.textContent = "Mesin paused (auto-suspend / manual). Waker cuma wake kalau desiredState=running.";
+        pauseHint.textContent = (snapStale ? "Snapshot saat itu: mesin paused (auto-suspend / manual)." : "Mesin paused (auto-suspend / manual).") +
+          " Waker cuma wake kalau desiredState=running.";
       }
 
       if (isFinite(runStart) && !unlimited) {
@@ -911,12 +985,12 @@
       }
       setAge("termasuk waktu pause");
     } else {
-      pauseLabel.textContent = "Status";
+      pauseLabel.textContent = "Status" + staleTag;
       pauseIn.textContent = state === "stopped" ? "STOPPED" : state.toUpperCase();
       pauseIn.classList.remove("pulse");
-      pauseHint.textContent = state === "stopped"
-        ? "Mesin di-stop manual (nggak di-wake otomatis)."
-        : "Status: " + state + (m.desiredState ? " · desired: " + m.desiredState : "");
+      pauseHint.textContent = (snapStale ? "Snapshot saat itu: " : "") + (state === "stopped"
+        ? (snapStale ? "mesin di-stop manual (nggak di-wake otomatis)." : "Mesin di-stop manual (nggak di-wake otomatis).")
+        : (snapStale ? "status: " : "Status: ") + state + (m.desiredState ? " · desired: " + m.desiredState : ""));
       runElapsedEl.textContent = "--:--:--";
       runBar.style.width = "0%";
       runHint.textContent = "—";
@@ -928,9 +1002,11 @@
     const view = currentView();
     if (!view) {
       document.getElementById("subtitle").textContent = "loading / belum ada data…";
+      document.getElementById("staleBanner").hidden = true;
       return;
     }
     renderHeader(view);
+    renderStaleBanner(view);
     renderInfo(view);
     renderTimers(view);
 
@@ -938,7 +1014,8 @@
     if (view.kind === "live") {
       bits.push("live " + new Date(liveAt).toLocaleTimeString("id-ID") + " · auto-refresh 5s");
     } else if (view.kind === "snapshot") {
-      bits.push("snapshot GitHub " + (snapshot.fetchedAt ? fmtTime(snapshot.fetchedAt) : new Date(snapshotAt).toLocaleTimeString("id-ID")) + " · auto-refresh 15s");
+      bits.push("snapshot GitHub " + (snapshot.fetchedAt ? fmtTime(snapshot.fetchedAt) : new Date(snapshotAt).toLocaleTimeString("id-ID")) +
+        " · auto-refresh 15s" + (view.stale ? " · snapshot lama" : ""));
       if (lastLiveError) bits.push("live stats off");
     } else {
       bits.push("live terakhir " + new Date(liveAt).toLocaleTimeString("id-ID"));
