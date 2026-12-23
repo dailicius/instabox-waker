@@ -1,13 +1,13 @@
 {
-  "fetchedAt": "2026-12-23T02:53:29Z",
+  "fetchedAt": "2026-12-23T09:38:59Z",
   "machine": {
     "id": "m_agrjj2p6ingit4xiobmplkb4ee",
     "name": "rapid-orbit-5564",
     "state": "running",
     "desiredState": "running",
-    "maxRunMinutes": 360,
-    "runStartedAt": "2026-12-22T22:10:53.017359Z",
-    "cooldownUntil": "2026-12-22T21:12:35.045058Z",
+    "maxRunMinutes": 120,
+    "runStartedAt": "2026-12-23T09:31:22.198853Z",
+    "cooldownUntil": "2026-12-23T08:16:04.657856Z",
     "createdAt": "2026-12-20T19:24:52.670126Z",
     "free": true,
     "autoSuspendAfterSeconds": 1800,
@@ -26,7 +26,7 @@
       "ready": true,
       "processesPreserved": true
     },
-    "readyAt": "2026-12-22T22:10:53.017438Z",
+    "readyAt": "2026-12-23T09:31:22.199035Z",
     "guestUser": "user"
   },
   "guest": {
