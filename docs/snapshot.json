@@ -1,11 +1,11 @@
 {
-  "fetchedAt": "2026-12-22T22:32:11Z",
+  "fetchedAt": "2026-12-23T02:53:29Z",
   "machine": {
     "id": "m_agrjj2p6ingit4xiobmplkb4ee",
     "name": "rapid-orbit-5564",
     "state": "running",
     "desiredState": "running",
-    "maxRunMinutes": 120,
+    "maxRunMinutes": 360,
     "runStartedAt": "2026-12-22T22:10:53.017359Z",
     "cooldownUntil": "2026-12-22T21:12:35.045058Z",
     "createdAt": "2026-12-20T19:24:52.670126Z",
