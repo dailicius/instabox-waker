@@ -1,12 +1,12 @@
 {
-  "fetchedAt": "2026-12-24T08:54:36Z",
+  "fetchedAt": "2026-12-24T16:14:17Z",
   "machine": {
     "id": "m_agrjj2p6ingit4xiobmplkb4ee",
     "name": "rapid-orbit-5564",
-    "state": "suspended",
-    "desiredState": "suspended",
-    "maxRunMinutes": 480,
-    "runStartedAt": null,
+    "state": "running",
+    "desiredState": "running",
+    "maxRunMinutes": 360,
+    "runStartedAt": "2026-12-24T11:51:54.134515Z",
     "cooldownUntil": "2026-12-24T07:08:06.985318Z",
     "createdAt": "2026-12-20T19:24:52.670126Z",
     "free": true,
@@ -23,11 +23,11 @@
       "rootDiskGiB": 16
     },
     "runtime": {
-      "ready": false,
+      "ready": true,
       "processesPreserved": true
     },
-    "guestUser": "user",
-    "autoSuspendedAt": "2026-12-24T06:59:59.904106Z"
+    "readyAt": "2026-12-24T11:51:54.134631Z",
+    "guestUser": "user"
   },
   "guest": {
     "hostname": "instabox-rapid-orbit-5564",
